@@ -10,7 +10,7 @@ import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import sonido
-from pantallas import Pantallas
+from pantallas import Pantallas, navegador
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 W, H, FH = 1080, 1920, 810; Y0 = (H - FH) // 2; BL = 250.0; IZQ, DER = 110, 970            # franja 4:3 y margen seguro de Reels
@@ -116,6 +116,8 @@ class Config:
         self.video = self.archivo(d.get("video") or falla("falta «video»")); self.salida = self.dir / d.get("salida", "hook.mp4"); self.cara = self.est.get("cara", [540, 700])
         if self.salida.resolve() == self.video: falla("«salida» no puede ser el mismo archivo que «video»")
         self.letra = Letra(*[self.archivo(self.est[k]) if self.est.get(k) else None for k in ("fuente_ligera", "fuente_gruesa")]); self.base(); self.palabras = self.lee_palabras(); self.escenas = [self.escena(dict(e), k) for k, e in enumerate(sorted(d.get("escenas", []), key=lambda e: e["de"]))]; self.textos = []; self.nb = 0
+        fuera = [e["tipo"] for e in self.escenas if e["tipo"] != "toma"]
+        if fuera and not navegador(): self.avisos.append(f"no hay Chrome ni Edge: se omiten las pantallas ({', '.join(fuera)}); el texto, las tomas y el sonido siguen igual"); self.escenas = [e for e in self.escenas if e["tipo"] == "toma"]
         for a, b in zip(self.escenas, self.escenas[1:]):
             if b["de"] < a["a"] - 1e-6: falla(f"las escenas «{a['tipo']}» ({a['de']}–{a['a']}) y «{b['tipo']}» ({b['de']}) se enciman")
         for e in self.escenas:

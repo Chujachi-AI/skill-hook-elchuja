@@ -1,6 +1,6 @@
 """Dibuja las pantallas (chat, cuadrícula, marca, editor) con el Chrome o Edge que ya tiene la compu, sin abrir ventana y con un perfil temporal vacío.
 No entra a internet: solo abre assets/pantallas.html."""
-import base64, json, os, pathlib, shutil, subprocess, tempfile, time, urllib.request
+import base64, glob, json, os, pathlib, shutil, subprocess, tempfile, time, urllib.request
 import cv2, numpy as np
 
 HTML = pathlib.Path(__file__).resolve().parent.parent / "assets" / "pantallas.html"
@@ -11,6 +11,8 @@ def navegador():
     env = [os.environ.get(k, "") for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
     C = [os.path.join(e, *p) for e in env if e for p in (("Google", "Chrome", "Application", "chrome.exe"), ("Microsoft", "Edge", "Application", "msedge.exe"), ("BraveSoftware", "Brave-Browser", "Application", "brave.exe"))]
     C += [f"{r}/Applications/{a}.app/Contents/MacOS/{a}" for r in ("", os.path.expanduser("~")) for a in ("Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium")]
+    pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or os.path.expanduser("~/.cache/ms-playwright")      # el Chromium que a veces ya trae el chat de Claude
+    C += sorted(glob.glob(os.path.join(pw, "chromium-*", "chrome-linux*", "chrome")), reverse=True)
     for c in C:
         if os.path.isfile(c): return c
     return next((shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge") if shutil.which(n)), None)
@@ -23,7 +25,8 @@ class Pantallas:
         exe = navegador()
         if not exe: raise SystemExit("ERROR: no encontré Chrome ni Edge. Instala uno o pon su ruta en la variable CHROME_PATH")
         self.tmp = tempfile.mkdtemp(prefix="hook_"); self.n = 0; self.ws = None
-        self.p = subprocess.Popen([exe, "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + self.tmp, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--hide-scrollbars", "--allow-file-access-from-files", "--force-color-profile=srgb", "--force-device-scale-factor=1", "--window-size=1080,1920", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        raiz = ["--no-sandbox", "--disable-dev-shm-usage"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []      # solo dentro de un contenedor (usuario root): ahí Chrome no abre sin esto
+        self.p = subprocess.Popen([exe, *raiz, "--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + self.tmp, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--hide-scrollbars", "--allow-file-access-from-files", "--force-color-profile=srgb", "--force-device-scale-factor=1", "--window-size=1080,1920", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             f = os.path.join(self.tmp, "DevToolsActivePort"); fin = time.time() + 30; puerto = None
             while time.time() < fin and not puerto:

@@ -12,6 +12,18 @@ description: 'Edita por código los primeros segundos (el hook) de un video vert
 - **Muestra de 5 s antes del video completo.** Sin su OK no hay final.
 - Todo sale de un `config.json`. No edites los scripts para hacer un video.
 
+## Si te pasaron el .zip
+La persona no tiene que leer ni instalar nada: hazlo tú y pídele solo su video.
+- **Claude Code (en su compu):** descomprime la carpeta `skill-hook-elchuja` en `~/.claude/skills/`, sigue con el paso 0 y dile que ya quedó instalada.
+- **Chat de Claude:** no hace falta instalarla. Descomprímela en tu carpeta de trabajo y úsala en esta misma conversación:
+  1. Corre `pip install -q websocket-client faster-whisper "av<19" --break-system-packages`. ffmpeg y Chrome suelen venir incluidos; si no hay Chrome, las pantallas se omiten solas.
+  2. Si el video todavía no está, pídelo así: «Pásame tu video hablando a cámara, vertical, con los primeros 10 a 25 segundos».
+  3. Lo que tarda más de un minuto (el video final) córrelo en segundo plano y revisa el avance; no lo dejes en un solo comando largo.
+  4. Entrega el MP4 como archivo descargable, de menos de 30 MB.
+  5. Si le sirvió y la quiere siempre a la mano, puede subir el mismo .zip en Personalizar → Skills.
+
+Si no puedes correr código en esa conversación, dile que active «Ejecución de código y creación de archivos» en Ajustes → Capacidades.
+
 ## 0 · Revisa el entorno
 ```bash
 python3 -c "import numpy, PIL, cv2, websocket; print('ok')"   # Windows: python
@@ -29,9 +41,9 @@ Trabaja en una carpeta propia del proyecto, no dentro de la skill.
 ## 2 · Palabras con su segundo
 Crea `config.json` con `video` (y `tramos` si hay pausas o errores que quitar) y luego:
 ```bash
-python3 S/scripts/palabras.py config.json --idioma es      # opcional; pide pip install faster-whisper
+python3 S/scripts/palabras.py config.json --idioma es      # opcional; pide pip install faster-whisper "av<19"
 ```
-La primera vez **baja un modelo de voz de internet** (0.5 GB): pregunta antes. Si no quiere, escribe los segundos a mano con `palabra@1.24`. Los segundos siempre son los del video **ya cortado** por `tramos`: si cambias los tramos, repite este paso.
+La primera vez **baja un modelo de voz de internet** (0.5 GB): en su compu, pregunta antes. En el chat ese sitio está bloqueado y el script usa solo el modelo de la rama `voz` de este repositorio (130 MB). Corrige con la persona las palabras mal oídas. Si no quiere bajarlo, escribe los segundos a mano con `palabra@1.24`. Los segundos siempre son los del video **ya cortado** por `tramos`: si cambias los tramos, repite este paso.
 
 ## 3 · Mira su cuadro y escribe el config
 ```bash
